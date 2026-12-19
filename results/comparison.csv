@@ -1,0 +1,4 @@
+Model,EM,F1,Params (M),Size (MB),GPU milliseconds per question,CPU milliseconds per question,Train time (min)
+roberta-base,85.65,92.05,124.1,473,9.6,66.4,109.6
+bert-base-uncased,80.71,88.1,108.9,415,10.1,75.5,112.8
+distilbert-base-uncased,77.05,85.29,66.4,253,6.3,39.7,38.0
