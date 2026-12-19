@@ -80,7 +80,7 @@ print(tokenizer.decode(inputs["input_ids"][0][start:end + 1]))
 
 ## Limitations
 {LIMITATIONS}
-Code: https://github.com/Tanvir-h-simon/squad-bert-qa
+Code: https://github.com/Tanvir-h-simon/squad-qa
 """
 
 

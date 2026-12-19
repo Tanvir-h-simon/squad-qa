@@ -13,3 +13,4 @@ bert-squad-qa-final/
 *.safetensors
 *.bin
 *.pt
+.gradio/

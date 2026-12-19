@@ -6,6 +6,9 @@
 
 **Approach.** Fine-tune `bert-base-uncased`, `distilbert-base-uncased` and `roberta-base` with the same settings, compare EM, F1, size and inference speed on GPU and CPU, then analyse the errors of the best model.
 
+**Model:** [Tanvir-H-Simon/roberta-base-squad-v1](https://huggingface.co/Tanvir-H-Simon/roberta-base-squad-v1) on the Hugging Face Hub.  
+**Live demo:** [squad-qa-demo](https://huggingface.co/spaces/Tanvir-H-Simon/squad-qa-demo) on Hugging Face Spaces.
+
 ## Results
 
 An earlier Colab run of `bert-base-uncased` (2 epochs, batch 16, T4 GPU, about 59 minutes) reached 81.07 EM and 88.42 F1, in line with the BERT paper (80.8 EM, 88.5 F1).
@@ -49,7 +52,7 @@ Error analysis of RoBERTa on all 10,570 validation questions (`notebooks/03_erro
 ## Project structure
 
 ```
-squad-bert-qa/
+squad-qa/
 ├── src/
 │   ├── data.py              # load SQuAD, preprocessing, label check
 │   ├── postprocess.py       # logits -> answer text
@@ -88,6 +91,7 @@ python -m src.train --model roberta-base
 
 # 5. Publish the best model and try the demo
 hf auth login
-python scripts/push_to_hub.py --model roberta-base --repo_id YOUR_HF_NAME/roberta-base-squad-v1
+python scripts/push_to_hub.py --model roberta-base --repo_id Tanvir-H-Simon/roberta-base-squad-v1
 python app/app.py
+hf upload Tanvir-H-Simon/squad-qa-demo app . --repo-type space
 ```

@@ -1,3 +1,4 @@
 torch
 transformers>=5.27.1
 numpy
+spaces

@@ -1,15 +1,19 @@
 import gradio as gr
 import numpy as np
+import spaces  # Hugging Face ZeroGPU: gives the function a GPU only while it runs
 import torch
 from transformers import AutoModelForQuestionAnswering, AutoTokenizer
 
-MODEL_ID = "YOUR_HF_NAME/roberta-base-squad-v1"   # Change after pushing the model to the Hub
+MODEL_ID = "Tanvir-H-Simon/roberta-base-squad-v1"   # the fine-tuned model on the Hugging Face Hub
 
 tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
 model = AutoModelForQuestionAnswering.from_pretrained(MODEL_ID)
 model.eval()
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model.to(device)
 
 
+@spaces.GPU  # needed on ZeroGPU Spaces; does nothing when run locally
 def answer(context, question):
     """Same idea as src/predict.py, copied here so the Space needs only this file."""
     if not context.strip() or not question.strip():
@@ -29,10 +33,11 @@ def answer(context, question):
     offset_mapping = inputs.pop("offset_mapping").tolist()
     inputs.pop("overflow_to_sample_mapping")
 
+    model_inputs = {name: tensor.to(device) for name, tensor in inputs.items()}
     with torch.no_grad():
-        outputs = model(**inputs)
-    start_logits = outputs.start_logits.numpy()
-    end_logits = outputs.end_logits.numpy()
+        outputs = model(**model_inputs)
+    start_logits = outputs.start_logits.cpu().numpy()
+    end_logits = outputs.end_logits.cpu().numpy()
 
     best_score, best_text = None, ""
     for window in range(len(offset_mapping)):  # One window at a time
@@ -70,17 +75,40 @@ examples = [
     ],
 ]
 
-demo = gr.Interface(
-    fn=answer,
-    inputs=[
-        gr.Textbox(lines=8, label="Paragraph"),
-        gr.Textbox(label="Question"),
-    ],
-    outputs=gr.Textbox(label="Answer"),
-    title="Extractive Question Answering (SQuAD v1.1)",
-    description="Paste a paragraph and ask a question. The model copies the answer out of the paragraph.",
-    examples=examples,
-)
+# Page layout: inputs on the left, answer on the right
+with gr.Blocks(title="Extractive Question Answering") as demo:
+    gr.Markdown(
+        "# Extractive Question Answering (SQuAD v1.1)\n"
+        "Paste a paragraph and ask a question. The model copies the answer out of the paragraph."
+    )
+    with gr.Row():
+        with gr.Column():
+            context_box = gr.Textbox(lines=8, label="Paragraph")
+            question_box = gr.Textbox(label="Question")
+            with gr.Row():
+                clear_button = gr.ClearButton(value="Clear")
+                submit_button = gr.Button("Submit", variant="primary")
+        with gr.Column():
+            answer_box = gr.Textbox(label="Answer")
+            copy_button = gr.Button("Copy")
+
+    gr.Examples(examples=examples, inputs=[context_box, question_box])
+
+    # What each button does
+    submit_button.click(fn=answer, inputs=[context_box, question_box], outputs=answer_box)
+    clear_button.add([context_box, question_box, answer_box])
+    # Copy runs in the browser only (JavaScript), it does not call Python
+    # The button shows "Copied!" for 1.5 seconds after a successful copy, then goes back to "Copy"
+    copy_button.click(
+        fn=None,
+        inputs=answer_box,
+        outputs=copy_button,
+        js="async (text) => { await navigator.clipboard.writeText(text); return 'Copied!'; }",
+    ).then(
+        fn=None,
+        outputs=copy_button,
+        js="async () => { await new Promise((resolve) => setTimeout(resolve, 1500)); return 'Copy'; }",
+    )
 
 if __name__ == "__main__":
     demo.launch()
